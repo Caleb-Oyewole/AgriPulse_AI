@@ -141,12 +141,14 @@ class InferenceEngine:
         image_bytes: bytes, 
         location: Optional[str] = None, 
         user_notes: Optional[str] = None
-    ) -> Tuple[Dict[str, Any], Dict[str, Any], ModelTier, float]:
+    ) -> Tuple[Dict[str, Any], Dict[str, Any], ModelTier, float, float]:
         """
         End-to-End Pipeline:
         1. Takes raw leaf image bytes and extracts symptom tags via Vision Engine.
         2. Constructs a DiagnosticRequest using extracted tags + optional user notes.
         3. Routes and runs the SLM diagnostic inference engine.
+        
+        Returns: (vision_output, slm_output, model_used, slm_time_ms, total_pipeline_ms)
         """
         pipeline_start = time.perf_counter()
 
@@ -169,4 +171,4 @@ class InferenceEngine:
         # Attach processing time to vision payload dictionary
         vision_output["processing_time_ms"] = vision_time_ms
 
-        return vision_output, slm_output, model_used, round(total_pipeline_ms, 2)
+        return vision_output, slm_output, model_used, slm_time_ms, round(total_pipeline_ms, 2)

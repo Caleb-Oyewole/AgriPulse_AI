@@ -113,7 +113,8 @@ async def diagnose_crop_from_image(
     try:
         image_bytes = await file.read()
 
-        vision_data, slm_data, model_used, total_pipeline_ms = await InferenceEngine.run_e2e_image_diagnostic(
+        # Unpack slm_time_ms directly to pass into DiagnosticResponse
+        vision_data, slm_data, model_used, slm_time_ms, total_pipeline_ms = await InferenceEngine.run_e2e_image_diagnostic(
             filename=file.filename,
             image_bytes=image_bytes,
             location=location,
@@ -129,7 +130,7 @@ async def diagnose_crop_from_image(
             processing_time_ms=vision_data["processing_time_ms"]
         )
 
-        # Format Diagnostic Sub-response
+        # Format Diagnostic Sub-response with accurate slm_time_ms
         remediation = RemediationPlan(**slm_data["remediation"])
         diagnostic_res = DiagnosticResponse(
             suspected_disease=slm_data["suspected_disease"],
@@ -138,7 +139,7 @@ async def diagnose_crop_from_image(
             summary=slm_data["summary"],
             remediation=remediation,
             model_used=model_used,
-            inference_time_ms=slm_data.get("inference_time_ms", 0.0)
+            inference_time_ms=slm_time_ms
         )
 
         return ImageDiagnosticResponse(
