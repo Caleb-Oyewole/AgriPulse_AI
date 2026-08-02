@@ -1,10 +1,11 @@
-from fastapi import FastAPI, HTTPException, status  # type: ignore[import]
+from fastapi import FastAPI, HTTPException, status, UploadFile, File
 from schemas import (
     DiagnosticRequest, 
     DiagnosticResponse, 
     RemediationPlan,
     ClimateAdvisoryRequest,
-    ClimateAdvisoryResponse
+    ClimateAdvisoryResponse,
+    VisionTagExtractionResponse
 )
 from inference import InferenceEngine
 
@@ -21,6 +22,44 @@ async def root():
         "status": "online",
         "target_hardware": "Arm Neoverse (AWS Graviton4 / GCP Axion)"
     }
+    
+@app.post(
+    "/api/v1/vision/extract-tags",
+    response_model=VisionTagExtractionResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["Vision Assist"]
+)
+async def extract_symptom_tags(file: UploadFile = File(...)):
+    """
+    Vision-Assist Image Upload Endpoint:
+    Accepts an uploaded crop image file, processes it via MobileNetV3, 
+    and returns structured symptom tags to pre-fill diagnostic queries.
+    """
+    try:
+        image_bytes = await file.read()
+        
+        raw_data, processing_time_ms = await InferenceEngine.run_vision_inference(
+            filename=file.filename,
+            image_bytes=image_bytes
+        )
+
+        return VisionTagExtractionResponse(
+            filename=file.filename,
+            detected_crop=raw_data["detected_crop"],
+            extracted_tags=raw_data["extracted_tags"],
+            confidence_score=raw_data["confidence_score"],
+            processing_time_ms=processing_time_ms
+        )
+    except ValueError as ve:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(ve)
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Vision model processing failure: {str(e)}"
+        )
 
 @app.post(
     "/api/v1/diagnose", 
@@ -53,12 +92,6 @@ async def diagnose_crop(request: DiagnosticRequest):
             detail=f"Diagnostic processing failure: {str(e)}"
         )
 
-@app.post(
-    "/api/v1/advisory/climate", 
-    response_model=ClimateAdvisoryResponse,
-    status_code=status.HTTP_200_OK,
-    tags=["Advisory"]
-)
 @app.post(
     "/api/v1/advisory/climate", 
     response_model=ClimateAdvisoryResponse,

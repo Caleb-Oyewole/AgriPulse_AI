@@ -110,3 +110,26 @@ class InferenceEngine:
             "recommendation": "Hold off top-dress nitrogen fertilizer for 48 hours to prevent wash-off.",
             "risk_assessment": "High risk of fungal spore germination due to high moisture."
         })
+    
+    @classmethod
+    async def run_vision_inference(cls, filename: str, image_bytes: bytes) -> Tuple[Dict[str, Any], float]:
+        """
+        Vision Assist Engine:
+        Processes raw crop image bytes using MobileNetV3/EfficientNet-Lite to extract symptom tags.
+        """
+        start_time = time.perf_counter()
+
+        # Simple file format validation check
+        if not filename.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')):
+            raise ValueError("Unsupported image format. Please upload JPG, PNG, or WEBP.")
+
+        # Stub logic simulating MobileNetV3 quantized inference against image bytes
+        # Dev 2 will hook the ONNX/GGUF vision runtime here in Day 3
+        mock_vision_output = {
+            "detected_crop": "Maize",
+            "extracted_tags": ["yellowing_leaves", "elongated_lesions", "marginal_necrosis"],
+            "confidence_score": 0.94
+        }
+
+        elapsed_ms = (time.perf_counter() - start_time) * 1000
+        return mock_vision_output, round(elapsed_ms, 2)

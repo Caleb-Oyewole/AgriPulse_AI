@@ -53,3 +53,16 @@ class ClimateAdvisoryResponse(BaseModel):
     risk_assessment: str = Field(..., description="Identified fungal/pest risks based on micro-climate")
     model_used: ModelTier
     inference_time_ms: float = Field(..., description="Latency of the response in milliseconds")
+    
+# --- Vision Assist Schemas ---
+
+class VisionTagExtractionResponse(BaseModel):
+    filename: str = Field(..., description="Name of the uploaded crop image file")
+    detected_crop: str = Field(..., json_schema_extra={"example": "Maize"}, description="Crop identified by the vision model")
+    extracted_tags: List[str] = Field(
+        ..., 
+        json_schema_extra={"example": ["yellowing_leaves", "brown_spots", "lesions"]}, 
+        description="Symptom tags ready to feed into the diagnostic SLM"
+    )
+    confidence_score: float = Field(..., ge=0.0, le=1.0, json_schema_extra={"example": 0.92})
+    processing_time_ms: float = Field(..., description="Vision model execution latency in milliseconds")
