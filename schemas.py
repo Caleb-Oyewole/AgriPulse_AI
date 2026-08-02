@@ -52,3 +52,4 @@ class ClimateAdvisoryResponse(BaseModel):
     recommendation: str = Field(..., description="Actionable planting, irrigation, or fertilizer guidance")
     risk_assessment: str = Field(..., description="Identified fungal/pest risks based on micro-climate")
     model_used: ModelTier
+    inference_time_ms: float = Field(..., description="Latency of the response in milliseconds")

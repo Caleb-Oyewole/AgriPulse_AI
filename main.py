@@ -66,12 +66,13 @@ async def climate_advisory(request: ClimateAdvisoryRequest):
     Synthesizes micro-weather inputs to issue irrigation and planting recommendations.
     """
     try:
-        raw_data, model_used, _ = await InferenceEngine.run_climate_inference(request)
+        raw_data, model_used, inference_time_ms = await InferenceEngine.run_climate_inference(request)
         
         return ClimateAdvisoryResponse(
             recommendation=raw_data["recommendation"],
             risk_assessment=raw_data["risk_assessment"],
-            model_used=model_used
+            model_used=model_used,
+            inference_time_ms=inference_time_ms
         )
     except Exception as e:
         raise HTTPException(
