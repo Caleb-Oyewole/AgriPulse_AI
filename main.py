@@ -1,5 +1,4 @@
-# main.py
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, status  # type: ignore[import]
 from schemas import (
     DiagnosticRequest, 
     DiagnosticResponse, 
