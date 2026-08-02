@@ -1,11 +1,13 @@
-from fastapi import FastAPI, HTTPException, status, UploadFile, File
+from typing import Optional
+from fastapi import FastAPI, HTTPException, status, UploadFile, File, Form #type: ignore
 from schemas import (
     DiagnosticRequest, 
     DiagnosticResponse, 
     RemediationPlan,
     ClimateAdvisoryRequest,
     ClimateAdvisoryResponse,
-    VisionTagExtractionResponse
+    VisionTagExtractionResponse,
+    ImageDiagnosticResponse
 )
 from inference import InferenceEngine
 
@@ -90,6 +92,70 @@ async def diagnose_crop(request: DiagnosticRequest):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Diagnostic processing failure: {str(e)}"
+        )
+
+@app.post(
+    "/api/v1/diagnose/image",
+    response_model=ImageDiagnosticResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["Diagnostics"]
+)
+async def diagnose_crop_from_image(
+    file: UploadFile = File(...),
+    location: Optional[str] = Form(None),
+    user_notes: Optional[str] = Form(None)
+):
+    """
+    End-to-End Image Diagnostic Endpoint:
+    Accepts an image upload, extracts symptom tags via vision model, 
+    and immediately feeds them to the SLM diagnostic pipeline in a single request.
+    """
+    try:
+        image_bytes = await file.read()
+
+        vision_data, slm_data, model_used, total_pipeline_ms = await InferenceEngine.run_e2e_image_diagnostic(
+            filename=file.filename,
+            image_bytes=image_bytes,
+            location=location,
+            user_notes=user_notes
+        )
+
+        # Format Vision Sub-response
+        vision_res = VisionTagExtractionResponse(
+            filename=file.filename,
+            detected_crop=vision_data["detected_crop"],
+            extracted_tags=vision_data["extracted_tags"],
+            confidence_score=vision_data["confidence_score"],
+            processing_time_ms=vision_data["processing_time_ms"]
+        )
+
+        # Format Diagnostic Sub-response
+        remediation = RemediationPlan(**slm_data["remediation"])
+        diagnostic_res = DiagnosticResponse(
+            suspected_disease=slm_data["suspected_disease"],
+            confidence_score=slm_data["confidence_score"],
+            severity=slm_data["severity"],
+            summary=slm_data["summary"],
+            remediation=remediation,
+            model_used=model_used,
+            inference_time_ms=slm_data.get("inference_time_ms", 0.0)
+        )
+
+        return ImageDiagnosticResponse(
+            image_metadata=vision_res,
+            diagnostic_result=diagnostic_res,
+            total_pipeline_time_ms=total_pipeline_ms
+        )
+
+    except ValueError as ve:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(ve)
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"End-to-End pipeline execution failure: {str(e)}"
         )
 
 @app.post(

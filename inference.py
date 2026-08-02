@@ -1,6 +1,6 @@
 import json
 import time
-from typing import Tuple, Dict, Any
+from typing import Tuple, Dict, Any, Optional
 from schemas import DiagnosticRequest, ClimateAdvisoryRequest, ModelTier
 from prompts import DIAGNOSTIC_SYSTEM_PROMPT, CLIMATE_SYSTEM_PROMPT
 
@@ -133,3 +133,40 @@ class InferenceEngine:
 
         elapsed_ms = (time.perf_counter() - start_time) * 1000
         return mock_vision_output, round(elapsed_ms, 2)
+
+    @classmethod
+    async def run_e2e_image_diagnostic(
+        cls, 
+        filename: str, 
+        image_bytes: bytes, 
+        location: Optional[str] = None, 
+        user_notes: Optional[str] = None
+    ) -> Tuple[Dict[str, Any], Dict[str, Any], ModelTier, float]:
+        """
+        End-to-End Pipeline:
+        1. Takes raw leaf image bytes and extracts symptom tags via Vision Engine.
+        2. Constructs a DiagnosticRequest using extracted tags + optional user notes.
+        3. Routes and runs the SLM diagnostic inference engine.
+        """
+        pipeline_start = time.perf_counter()
+
+        # Step 1: Extract Vision Tags
+        vision_output, vision_time_ms = await cls.run_vision_inference(filename, image_bytes)
+
+        # Step 2: Build synthetic DiagnosticRequest from extracted vision outputs
+        diagnostic_req = DiagnosticRequest(
+            crop_type=vision_output["detected_crop"],
+            location=location,
+            symptom_tags=vision_output["extracted_tags"],
+            user_notes=user_notes
+        )
+
+        # Step 3: Run Diagnostic SLM Inference
+        slm_output, model_used, slm_time_ms = await cls.run_diagnostic_inference(diagnostic_req)
+
+        total_pipeline_ms = (time.perf_counter() - pipeline_start) * 1000
+
+        # Attach processing time to vision payload dictionary
+        vision_output["processing_time_ms"] = vision_time_ms
+
+        return vision_output, slm_output, model_used, round(total_pipeline_ms, 2)

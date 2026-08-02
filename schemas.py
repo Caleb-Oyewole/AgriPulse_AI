@@ -66,3 +66,8 @@ class VisionTagExtractionResponse(BaseModel):
     )
     confidence_score: float = Field(..., ge=0.0, le=1.0, json_schema_extra={"example": 0.92})
     processing_time_ms: float = Field(..., description="Vision model execution latency in milliseconds")
+    
+class ImageDiagnosticResponse(BaseModel):
+    image_metadata: VisionTagExtractionResponse = Field(..., description="Extracted vision tags and detected crop metadata")
+    diagnostic_result: DiagnosticResponse = Field(..., description="Full SLM diagnostic and remediation plan generated from tags")
+    total_pipeline_time_ms: float = Field(..., description="Total end-to-end execution latency in milliseconds")
