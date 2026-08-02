@@ -15,14 +15,14 @@ class ModelTier(str, Enum):
 # --- Diagnostic Request & Response Schemas ---
 
 class DiagnosticRequest(BaseModel):
-    crop_type: str = Field(..., example="Maize", description="Type of crop affected")
-    location: Optional[str] = Field(None, example="Oyo, Nigeria", description="Geographic location of the farm")
+    crop_type: str = Field(..., json_schema_extra={"example": "Maize"}, description="Type of crop affected")
+    location: Optional[str] = Field(None, json_schema_extra={"example": "Oyo, Nigeria"}, description="Geographic location of the farm")
     symptom_tags: List[str] = Field(
         default_factory=list, 
-        example=["yellowing_leaves", "brown_spots"], 
+        json_schema_extra={"example": ["yellowing_leaves", "brown_spots"]}, 
         description="Extracted tags from MobileNetV3 vision-assist or fallback manual input"
     )
-    user_notes: Optional[str] = Field(None, example="Noticed 3 days after heavy rainfall", description="Additional context provided by farmer")
+    user_notes: Optional[str] = Field(None, json_schema_extra={"example": "Noticed 3 days after heavy rainfall"}, description="Additional context provided by farmer")
 
 class RemediationPlan(BaseModel):
     immediate_actions: List[str] = Field(..., description="Actionable steps the farmer must take within 24-48 hours")
@@ -31,8 +31,8 @@ class RemediationPlan(BaseModel):
     prevention_tips: List[str] = Field(..., description="Long-term cultural practices to prevent recurrence")
 
 class DiagnosticResponse(BaseModel):
-    suspected_disease: str = Field(..., example="Northern Corn Leaf Blight")
-    confidence_score: float = Field(..., ge=0.0, le=1.0, example=0.88)
+    suspected_disease: str = Field(..., json_schema_extra={"example": "Northern Corn Leaf Blight"})
+    confidence_score: float = Field(..., ge=0.0, le=1.0, json_schema_extra={"example": 0.88})
     severity: SeverityLevel
     summary: str = Field(..., description="Concise, non-technical explanation for the farmer")
     remediation: RemediationPlan
@@ -42,12 +42,12 @@ class DiagnosticResponse(BaseModel):
 # --- Climate Advisory Schemas ---
 
 class ClimateAdvisoryRequest(BaseModel):
-    crop_type: str = Field(..., example="Cassava")
-    location: str = Field(..., example="Ibadan, Nigeria")
-    temperature_c: float = Field(..., example=31.5)
-    humidity_percent: float = Field(..., example=78.0)
-    rainfall_mm_expected: float = Field(..., example=45.0)
-
+    crop_type: str = Field(..., json_schema_extra={"example": "Cassava"})
+    location: str = Field(..., json_schema_extra={"example": "Ibadan, Nigeria"})
+    temperature_c: float = Field(..., json_schema_extra={"example": 31.5})
+    humidity_percent: float = Field(..., json_schema_extra={"example": 78.0})
+    rainfall_mm_expected: float = Field(..., json_schema_extra={"example": 45.0})
+    
 class ClimateAdvisoryResponse(BaseModel):
     recommendation: str = Field(..., description="Actionable planting, irrigation, or fertilizer guidance")
     risk_assessment: str = Field(..., description="Identified fungal/pest risks based on micro-climate")
