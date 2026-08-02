@@ -59,6 +59,12 @@ async def diagnose_crop(request: DiagnosticRequest):
     status_code=status.HTTP_200_OK,
     tags=["Advisory"]
 )
+@app.post(
+    "/api/v1/advisory/climate", 
+    response_model=ClimateAdvisoryResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["Advisory"]
+)
 async def climate_advisory(request: ClimateAdvisoryRequest):
     """
     Climate Advisory Endpoint:
